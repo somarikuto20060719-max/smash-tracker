@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スマブラSP 世界戦闘力管理</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#18212f;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+h1{font-size:clamp(24px,4vw,34px);margin:0}.sub{color:#667085;margin-top:6px}
+.panel,.stat{background:white;border:1px solid #e1e7f0;border-radius:16px;box-shadow:0 4px 18px #1c31500b}
+.panel{padding:20px;margin-bottom:18px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{padding:16px}
+.winrate-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.winrate-heading small{white-space:nowrap}
+.winrate-mode{width:auto;max-width:100%;font-size:12px;padding:4px 6px;border-radius:7px;border:1px solid #d5deeb}
+.winrate-character{width:100%;font-size:12px;padding:5px 6px;margin-top:8px}
+.winrate-character[hidden]{display:none}
+.winrate-detail{display:block;color:#667085;font-size:11px;margin-top:5px;min-height:14px}.stat small{color:#667085}.stat strong{display:block;font-size:clamp(20px,3vw,28px);margin-top:8px;font-variant-numeric:tabular-nums}
+h2{font-size:19px;margin:0 0 16px}.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+label{font-size:13px;color:#475467;display:block;margin-bottom:6px}
+input,select,button{font:inherit}input,select{width:100%;padding:11px 12px;border:1px solid #cfd7e3;border-radius:9px;background:white;color:#18212f}
+button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:650}
+.primary{background:#1769e0;color:white}.secondary{background:#edf2f8;color:#344054}.danger{background:#fff0f0;color:#b42318}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.chartwrap{height:330px;position:relative}
+canvas{width:100%;height:100%;display:block}.chartnote{font-size:12px;color:#667085;margin-top:8px}
+.filterrow{display:flex;align-items:end;gap:12px;max-width:420px;margin-bottom:12px}.filterrow>div{flex:1}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #edf0f5;font-size:14px}th{color:#667085;font-weight:600}
+.win{color:#07845a;font-weight:700}.lose{color:#d04444;font-weight:700}.start{color:#1769e0;font-weight:700}
+.empty{text-align:center;color:#667085;padding:30px}footer{font-size:12px;color:#667085;text-align:center;margin:22px 0}
+.hint{font-size:13px;color:#667085;margin:-7px 0 14px;line-height:1.6}
+.vipgrid{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:12px;align-items:end}
+.rankresult{margin-top:14px;padding:14px;border-radius:12px;background:#f0f6ff;border:1px solid #d8e7ff}
+.rankresult strong{font-size:22px;color:#1769e0}
+.ranktable{width:100%;min-width:500px;margin-top:12px}
+.ranktable td,.ranktable th{padding:8px 10px}
+@media(max-width:560px){.vipgrid{grid-template-columns:1fr}}
+@media(max-width:760px){body{padding:14px}.stats{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}.chartwrap{height:270px}}
+@media(max-width:420px){.formgrid{grid-template-columns:1fr 1fr}header{align-items:flex-start;flex-direction:column}.filterrow{max-width:none}}
+
+.app-layout{display:grid;grid-template-columns:205px minmax(0,1fr);gap:20px;max-width:1350px;margin:auto}
+.sidebar{position:sticky;top:20px;align-self:start;background:#fff;border:1px solid #e1e7f0;border-radius:16px;padding:16px}
+.sidebar h2{font-size:16px;margin-bottom:14px}
+.navbtn{display:block;width:100%;text-align:left;background:transparent;color:#344054;margin-bottom:7px}
+.navbtn.active{background:#1769e0;color:#fff}
+.page-view[hidden]{display:none!important}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.pagination button:disabled{opacity:.4;cursor:default}
+@media(max-width:850px){.app-layout{display:block}.sidebar{position:static;margin-bottom:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sidebar h2{margin:0 12px 0 0}.navbtn{width:auto;margin:0}}
+
+/* Mobile layout */
+main,.page-view,.panel,.stat,.formgrid>div,.filterrow>div{min-width:0}
+.rankresult{overflow-x:auto}.tablewrap{-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+ body{padding:10px; padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ .sidebar{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;box-shadow:0 3px 12px #18212f15}
+ .sidebar h2{display:none}.navbtn{width:100%;text-align:center;font-size:13px;padding:10px 4px}
+ header{flex-direction:column;align-items:stretch;gap:10px}h1{font-size:23px}.sub{font-size:13px}
+ .stats{gap:8px}.stat{padding:12px 9px}.stat strong{font-size:clamp(17px,5vw,24px);overflow-wrap:anywhere}
+ .panel{padding:12px;margin-bottom:12px}h2{font-size:17px}
+ .formgrid,.vipgrid{grid-template-columns:minmax(0,1fr);gap:10px}
+ input,select{font-size:16px;min-height:44px;max-width:100%}button{min-height:44px}
+ .winrate-mode{font-size:16px;width:100%}.winrate-character{font-size:16px}
+ .actions>*{flex:1 1 130px}.filterrow{display:flex;flex-direction:column;align-items:stretch;max-width:none}
+ .chartwrap{height:250px}.tablewrap table{min-width:600px}.ranktable{min-width:420px}
+ th,td{padding:9px 8px;font-size:13px}.pagination{gap:6px}.pagination button{padding:8px}
+}
+</style>
+</head>
+<body>
+<section id="cloudPanel" style="max-width:1100px;margin:12px auto;padding:16px;border:1px solid #64748b;border-radius:12px">
+<h2 style="margin:0 0 8px">個人用クラウド同期</h2><p id="cloudStatus" role="status">Firebaseに接続しています…</p>
+<button id="googleLogin" disabled>Googleでログイン</button> <button id="googleLogout" hidden>ログアウト</button> <button id="cloudRetry" hidden>再接続</button>
+<div id="ownerSetup" hidden><p>初回設定：このUIDをFirebaseのルールに登録してください。</p><input id="ownerUid" readonly style="width:100%;max-width:450px"><button id="copyUid">UIDをコピー</button></div>
+</section><div id="trackerApp" class="app-layout" style="display:none" inert>
+<nav class="sidebar" aria-label="ページ切り替え">
+ <h2>メニュー</h2>
+ <button type="button" class="navbtn active" data-page="dashboard">ホーム・対戦記録</button>
+ <button type="button" class="navbtn" data-page="matchups">相手キャラ別の勝率</button>
+</nav>
+<main>
+<div id="dashboardView" class="page-view">
+<header><div><h1>スマブラSP 世界戦闘力管理</h1><div class="sub">対戦後の世界戦闘力を記録して、自分の成長をグラフで確認</div></div><div class="actions" style="margin:0"><button class="secondary" id="exportBtn">CSVを書き出す</button><button class="secondary" id="backupBtn">バックアップ保存</button><label for="restoreFile" class="secondary" style="padding:11px 16px;border-radius:9px;font-weight:650;cursor:pointer;margin:0">バックアップ読込</label><input type="file" id="restoreFile" style="max-width:100%;font-size:14px"><button class="secondary" id="pasteBackup" type="button">JSONを貼り付けて読込</button><span id="restoreStatus" role="status" style="width:100%;overflow-wrap:anywhere"></span></div></header>
+<section class="stats">
+ <div class="stat"><small>最新の世界戦闘力</small><strong id="current">—</strong></div>
+ <div class="stat"><small>最高世界戦闘力</small><strong id="best">—</strong></div>
+ <div class="stat"><small>総対戦数</small><strong id="total">0戦</strong></div>
+ <div class="stat">
+  <div class="winrate-heading"><small id="winrateLabel">全体の勝率</small><select id="winrateMode" class="winrate-mode" aria-label="勝率の表示切り替え"><option value="overall">全体</option><option value="character">キャラ別</option><option value="today">今日</option></select></div>
+  <select id="winrateCharacter" class="winrate-character" aria-label="勝率を表示する自分のファイター" hidden></select>
+  <strong id="winrate">—</strong><small id="winrateDetail" class="winrate-detail"></small>
+ </div>
+ <div class="stat"><small>現在の連勝・連敗</small><strong id="streak">—</strong></div>
+ <div class="stat"><small>最高連勝数</small><strong id="bestStreak">0連勝</strong></div>
+</section>
+<p class="hint">連勝・連敗は日付をまたいで全ファイターの対戦結果から集計します。勝敗未設定の記録は集計から除外します。最高世界戦闘力・最高連勝数は記録の追加や修正に応じて更新されます。</p>
+<section class="panel">
+ <h2>クマメイト VIPボーダー参照</h2>
+ <p class="hint">クマメイトのページに表示されている「現在のVIPボーダー推定値」を入力すると、全段位の世界戦闘力を自動計算して一覧表示します。クマメイト側からの自動同期ではなく、数値を貼り付けて更新する方式です。</p>
+ <div class="vipgrid">
+  <div><label for="vipBorder">現在のVIPボーダー推定値</label><input id="vipBorder" type="number" min="0" step="1" placeholder="クマメイトの数値を入力"></div>
+  <div class="actions" style="margin-top:0"><button class="primary" id="saveVip">ボーダーを保存</button><button class="secondary" id="openKuma">クマメイトを開く</button></div>
+ </div>
+ <div class="rankresult" id="rankResult">VIPボーダーを入力すると、選択中ファイターの段位目安を表示します。</div>
+ <p class="chartnote">段位の倍率はクマメイト掲載の独自基準です。公式の段位ではなく、目安として利用してください。</p>
+</section>
+<section class="panel">
+ <h2>世界戦闘力推移</h2>
+ <div class="filterrow"><div><label for="characterFilter">表示するファイター</label><select id="characterFilter"><option value="all">すべてのファイター</option></select></div></div>
+ <div class="chartwrap"><canvas id="chart" aria-label="ファイター別世界戦闘力推移グラフ"></canvas></div>
+ <div class="chartnote">ファイターを選ぶと、そのファイターの初期世界戦闘力と対戦後の世界戦闘力だけを表示します。点にマウスを合わせると詳細を確認できます。</div>
+</section>
+<section class="panel">
+ <h2>初期世界戦闘力を登録</h2>
+ <p class="hint">そのファイターで記録を始めるときの初期世界戦闘力を登録します。ファイターごとに初期世界戦闘力を設定できます。</p>
+ <form id="startForm">
+  <div class="formgrid">
+   <div><label for="startDate">登録日時</label><input id="startDate" type="datetime-local" required></div>
+   <div><label for="startRating">初期世界戦闘力</label><input id="startRating" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" lang="en" placeholder="例：15320000" required></div>
+   <div><label for="startCharacter">ファイター</label><input id="startCharacter" type="text" inputmode="text" lang="ja" autocomplete="off" list="characters" placeholder="例：ドンキーコング" required></div>
+   <div><label>記録の種類</label><input value="初期世界戦闘力" disabled></div>
+  </div>
+  <div class="actions"><button class="primary" type="submit">＋ 初期世界戦闘力を登録</button></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>対戦結果を登録</h2>
+ <form id="entryForm">
+  <div class="formgrid">
+   <div><label for="date">日時</label><input id="date" type="datetime-local" required></div>
+   <div><label for="rating">対戦後の世界戦闘力</label><input id="rating" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" lang="en" placeholder="例：15325000" required></div>
+   <div><label for="character">自分の使用ファイター</label><input id="character" type="text" inputmode="text" lang="ja" autocomplete="off" list="characters" placeholder="例：ドンキーコング" required></div>
+   <div><label for="opponentCharacter">相手の使用ファイター</label><input id="opponentCharacter" type="text" inputmode="text" lang="ja" autocomplete="off" list="characters" placeholder="例：マリオ" required></div>
+   <div><label for="result">対戦結果</label><select id="result"><option value="win">勝利</option><option value="lose">敗北</option><option value="other">未設定</option></select></div>
+  </div>
+  <datalist id="characters"><option>ドンキーコング</option><option>キングクルール</option><option>マリオ</option><option>リンク</option><option>カービィ</option><option>ピカチュウ</option><option>フォックス</option><option>勇者</option><option>ホムラ／ヒカリ</option><option>その他</option></datalist>
+  <div class="actions"><button class="primary" type="submit">＋ 対戦結果を登録</button><button class="secondary" type="reset" id="resetBtn">入力をクリア</button></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>対戦・世界戦闘力履歴</h2>
+ <div class="filterrow" style="max-width:none;flex-wrap:wrap"><div><label for="historyMine">自分のファイターを検索</label><input id="historyMine" type="search" lang="ja" placeholder="例：ドンキー" autocomplete="off"></div><div><label for="historyOpponent">相手のファイターを検索</label><input id="historyOpponent" type="search" lang="ja" placeholder="例：ベヨ" autocomplete="off"></div><button type="button" class="secondary" id="clearHistorySearch">検索をクリア</button></div><p class="hint" id="historySearchCount" aria-live="polite"></p>
+ <div class="tablewrap"><table><thead><tr><th>日時</th><th>世界戦闘力</th><th>自分のキャラ</th><th>相手のキャラ</th><th>記録</th><th>操作</th></tr></thead><tbody id="history"></tbody></table><div class="empty" id="empty">まだ記録がありません。初期世界戦闘力または対戦結果を登録しましょう。</div></div>
+ <div class="pagination" id="historyPagination"><button class="secondary" id="prevHistory" type="button">前の10件</button><span id="historyPageInfo"></span><button class="secondary" id="nextHistory" type="button">次の10件</button></div>
+</section>
+<section class="panel">
+ <h2>1日の世界戦闘力の増減</h2>
+ <p class="hint">その日に「初期世界戦闘力を登録」で入力した値を開始値とし、その日の最後の対戦記録との差を計算します。ファイターごと・日付ごとに集計します。開始値が未登録の日は増減を計算しません。</p>
+ <div class="tablewrap"><table><thead><tr><th>日付</th><th>ファイター</th><th>その日の初期世界戦闘力</th><th>最後の記録</th><th>1日の増減</th></tr></thead><tbody id="dailyStats"></tbody></table><div class="empty" id="dailyEmpty">初期世界戦闘力または対戦記録を登録すると、ここに表示されます。</div></div>
+</section>
+</div>
+<div id="matchupsView" class="page-view" hidden>
+<section class="panel">
+ <h2>相手ファイター別の勝率</h2>
+ <p class="hint">対戦結果を登録すると、相手ファイターごとの勝利数・敗北数・勝率を自動集計します。自分の使用ファイター別にも集計します。</p>
+ <div class="filterrow"><div><label for="opponentSearch">相手ファイターを検索</label><input id="opponentSearch" type="search" placeholder="例：ベヨ、マリオ、カービィ" autocomplete="off" aria-label="相手ファイターを検索"></div></div>
+ <div class="tablewrap"><table><thead><tr><th>自分のキャラ</th><th>相手のキャラ</th><th>対戦数</th><th>勝利</th><th>敗北</th><th>勝率</th></tr></thead><tbody id="matchupStats"></tbody></table><div class="empty" id="matchupEmpty">相手ファイターを含む対戦記録が登録されると、ここに勝率が表示されます。</div></div>
+</section>
+</div>
+<footer>記録はクラウドに保存されます。非公式の個人用ツールです。任天堂・クマメイトとは関係ありません。</footer>
+</main>
+</div>
+<script>
+const KEY='smash_sp_rating_records_v1';
+let records=[];
+let historyPage=0;
+const HISTORY_PAGE_SIZE=10;
+
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ja-JP');
+const VIP_KEY='smash_sp_kumamate_vip_border';
+const RANKS=[
+ [25,'桜井',1.105],[24,'神(3)',1.1036],[24,'神(2)',1.1023],[24,'神(1)',1.101],
+ [23,'宇宙最強',1.099],[22,'地元最強',1.097],[21,'魔境卒業',1.095],
+ [20,'魔境Lv.5（トップオブザ魔境）',1.093],[19,'魔境Lv.4',1.09],
+ [18,'魔境Lv.3（魔境街道）',1.087],[17,'魔境Lv.2',1.084],
+ [16,'魔境Lv.1（魔境到達！）',1.081],[15,'魔境まであと2-3勝',1.076],
+ [14,'VIP街道爆進',1.054],[13,'一人前VIP',1.046],[12,'VIP不安定層',1.039],
+ [11,'VIP入りたて',1.011],[10,'VIP到達！',1],
+ ['9の2','VIPまであと2-3勝！',0.979],[9,'VIPまでラストスパート',0.9],
+ [8,'VIPの階段登る',0.8],[7,'未VIP修行ゾーン（上）',0.7],
+ [6,'未VIP修行ゾーン（中）',0.6],[5,'未VIP修行ゾーン（下）',0.5],
+ [4,'VIPに向けた発射台',0.4],[3,'未VIPカオス（上）',0.3],
+ [2,'未VIPカオス（中）',0.2],[1,'未VIPカオス（下）',0.1],
+ [0,'未VIP発射台',0]
+];
+let vipBorder=0;
+function save(){window.cloudSave(records,vipBorder)}
+function setDate(id){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$(id).value=d.toISOString().slice(0,16)}
+function sortedRecords(){return [...records].sort((a,b)=>new Date(a.date)-new Date(b.date))}
+function render(){
+ const sorted=sortedRecords(), matches=records.filter(r=>r.kind!=='start');
+ const latest=sorted.length?sorted[sorted.length-1]:null;
+ const ratings=sorted.map(r=>Number(r.rating));
+ $('current').textContent=latest?fmt(latest.rating):'—';
+ $('best').textContent=ratings.length?fmt(Math.max(...ratings)):'—';
+ $('total').textContent=matches.length+'戦';
+ const decided=matches.filter(x=>x.result==='win'||x.result==='lose');
+ const mode=$('winrateMode').value;
+ const charSelect=$('winrateCharacter');
+ const previousChar=charSelect.value;
+ const winChars=[...new Set(matches.map(r=>r.character).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+ charSelect.innerHTML='';
+ winChars.forEach(ch=>{const opt=document.createElement('option');opt.value=ch;opt.textContent=ch;charSelect.appendChild(opt)});
+ if(winChars.includes(previousChar))charSelect.value=previousChar;
+ charSelect.hidden=mode!=='character';
+ let winMatches=decided;
+ if(mode==='character')winMatches=decided.filter(r=>r.character===charSelect.value);
+ if(mode==='today'){
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  winMatches=decided.filter(r=>String(r.date||'').slice(0,10)===today);
+ }
+ const wins=winMatches.filter(r=>r.result==='win').length;
+ $('winrate').textContent=winMatches.length?Math.round(wins/winMatches.length*100)+'%':'—';
+ $('winrateLabel').textContent=mode==='character'?'キャラ別の勝率':mode==='today'?'今日の勝率':'全体の勝率';
+ $('winrateDetail').textContent=winMatches.length?`${wins}勝 ${winMatches.length-wins}敗`:'勝敗の記録なし';
+ // 日付をまたいで全キャラクターの対戦結果を時系列で集計
+ let streakType=null, streakCount=0, bestStreak=0;
+ sorted.filter(r=>r.kind!=='start' && (r.result==='win'||r.result==='lose')).forEach(r=>{
+  if(r.result===streakType){streakCount++}else{streakType=r.result;streakCount=1}
+  if(streakType==='win')bestStreak=Math.max(bestStreak,streakCount);
+ });
+ $('streak').textContent=streakType?(streakCount+(streakType==='win'?'連勝中':'連敗中')):'—';
+ $('streak').className=streakType==='win'?'win':streakType==='lose'?'lose':'';
+ $('bestStreak').textContent=bestStreak+'連勝';
+
+ const selected=$('characterFilter').value;
+ const chars=[...new Set(records.map(r=>r.character).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+ $('characterFilter').innerHTML='';
+ const all=document.createElement('option');all.value='all';all.textContent='すべてのファイター';$('characterFilter').appendChild(all);
+ chars.forEach(ch=>{const o=document.createElement('option');o.value=ch;o.textContent=ch;$('characterFilter').appendChild(o)});
+ $('characterFilter').value=chars.includes(selected)?selected:'all';
+ $('history').innerHTML='';
+ const normalizeHistory=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ja').trim().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+ const mineQuery=normalizeHistory($('historyMine').value),opponentQuery=normalizeHistory($('historyOpponent').value);
+ const ordered=records.filter(r=>normalizeHistory(r.character).includes(mineQuery)&&(!opponentQuery||(r.kind!=='start'&&normalizeHistory(r.opponentCharacter).includes(opponentQuery)))).sort((a,b)=>new Date(b.date)-new Date(a.date));
+ $('empty').style.display=ordered.length?'none':'block';
+ $('empty').textContent=mineQuery||opponentQuery?'検索条件に一致する記録がありません。':'まだ記録がありません。初期世界戦闘力または対戦結果を登録しましょう。';
+ $('historySearchCount').textContent=(mineQuery||opponentQuery)?'検索結果：'+ordered.length+'件（全'+records.length+'件）':'';
+ const pageCount=Math.max(1,Math.ceil(ordered.length/HISTORY_PAGE_SIZE));
+ historyPage=Math.max(0,Math.min(historyPage,pageCount-1));
+ $('historyPageInfo').textContent=ordered.length?(historyPage+1)+' / '+pageCount+' ページ（全'+ordered.length+'件）':'0件';
+ $('prevHistory').disabled=historyPage===0;
+ $('nextHistory').disabled=historyPage>=pageCount-1;
+ $('historyPagination').style.display=ordered.length>HISTORY_PAGE_SIZE?'flex':'none';
+ ordered.slice(historyPage*HISTORY_PAGE_SIZE,(historyPage+1)*HISTORY_PAGE_SIZE).forEach(r=>{
+  const tr=document.createElement('tr');
+  [new Date(r.date).toLocaleString('ja-JP'),fmt(r.rating),r.character||'—',r.kind==='start'?'—':(r.opponentCharacter||'未入力'),r.kind==='start'?'初期世界戦闘力':r.result==='win'?'勝利':r.result==='lose'?'敗北':'未設定'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===4)td.className=r.kind==='start'?'start':r.result==='win'?'win':r.result==='lose'?'lose':'';tr.appendChild(td)});
+  const td=document.createElement('td');
+  if(r.kind!=='start'){
+   const edit=document.createElement('button');edit.className='secondary';edit.textContent='勝敗を修正';
+   edit.onclick=()=>{const choice=prompt('正しい対戦結果を選んでください。\n1：勝利\n2：敗北\n3：未設定',r.result==='win'?'1':r.result==='lose'?'2':'3');if(choice===null)return;const map={'1':'win','2':'lose','3':'other'};if(!map[choice]){alert('1、2、3のいずれかを入力してください。');return}r.result=map[choice];save()};
+   td.appendChild(edit);
+  }
+  const del=document.createElement('button');del.className='danger';del.style.marginLeft='6px';del.textContent='削除';del.onclick=()=>{if(confirm('この記録を削除しますか？')){records=records.filter(x=>x.id!==r.id);save()}};
+  td.appendChild(del);tr.appendChild(td);$('history').appendChild(tr);
+ });
+ renderMatchups(matches);
+ renderDailyStats(records);
+ drawChart(sorted.filter(r=>$('characterFilter').value==='all'||r.character===$('characterFilter').value));
+ updateRankResult(sorted);
+}
+function renderDailyStats(allRecords){
+ const groups=new Map();
+ allRecords.forEach(r=>{
+  if(!r.date||!r.character)return;
+  const date=String(r.date).slice(0,10),key=date+'\\u0000'+r.character;
+  if(!groups.has(key))groups.set(key,{date,character:r.character,starts:[],matches:[]});
+  const g=groups.get(key);
+  (r.kind==='start'?g.starts:g.matches).push(r);
+ });
+ const body=$('dailyStats');body.innerHTML='';
+ const rows=[...groups.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.character.localeCompare(b.character,'ja'));
+ $('dailyEmpty').style.display=rows.length?'none':'block';
+ rows.forEach(g=>{
+  const byTime=(a,b)=>new Date(a.date)-new Date(b.date);
+  g.starts.sort(byTime);g.matches.sort(byTime);
+  const start=g.starts.length?Number(g.starts[0].rating):null;
+  const last=g.matches.length?Number(g.matches[g.matches.length-1].rating):null;
+  const diff=start!==null&&last!==null?last-start:null;
+  const tr=document.createElement('tr');
+  const vals=[g.date,g.character,start===null?'未登録':fmt(start),last===null?'対戦記録なし':fmt(last),diff===null?'—':(diff>0?'+':'')+fmt(diff)];
+  vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===4&&diff!==null)td.className=diff>0?'win':diff<0?'lose':'';tr.appendChild(td)});
+  body.appendChild(tr);
+ });
+}
+function renderMatchups(matches){
+ const groups=new Map();
+ matches.filter(r=>r.opponentCharacter && (r.result==='win'||r.result==='lose')).forEach(r=>{
+  const key=(r.character||'未入力')+'\\u0000'+r.opponentCharacter;
+  if(!groups.has(key))groups.set(key,{mine:r.character||'未入力',opponent:r.opponentCharacter,wins:0,losses:0});
+  const g=groups.get(key);if(r.result==='win')g.wins++;else g.losses++;
+ });
+ const body=$('matchupStats');body.innerHTML='';
+ const rows=[...groups.values()].sort((a,b)=>{const ar=a.wins/(a.wins+a.losses),br=b.wins/(b.wins+b.losses);return br-ar||(b.wins+b.losses)-(a.wins+a.losses)||a.mine.localeCompare(b.mine,'ja')||a.opponent.localeCompare(b.opponent,'ja')});
+ const searchText=($('opponentSearch').value||'').trim().toLocaleLowerCase('ja');
+ const visibleRows=rows.filter(g=>g.opponent.toLocaleLowerCase('ja').includes(searchText));
+ $('matchupEmpty').style.display=visibleRows.length?'none':'block';
+ $('matchupEmpty').textContent=searchText?'検索条件に一致する相手キャラクターがありません。':'相手キャラクターを含む対戦記録が登録されると、ここに勝率が表示されます。';
+ visibleRows.forEach(g=>{
+  const total=g.wins+g.losses, tr=document.createElement('tr');
+  [g.mine,g.opponent,String(total),String(g.wins),String(g.losses),Math.round(g.wins/total*100)+'%'].forEach((v,i)=>{
+   const td=document.createElement('td');td.textContent=v;
+   if(i===5)td.className='win';tr.appendChild(td);
+  });
+  body.appendChild(tr);
+ });
+}
+function updateRankResult(sorted){
+ const chosen=$('characterFilter').value;
+ const rows=sorted.filter(r=>chosen==='all'||r.character===chosen);
+ const latest=rows.length?rows[rows.length-1]:null;
+ const box=$('rankResult');
+ box.innerHTML='';
+ if(!vipBorder){box.textContent='VIPボーダーを入力すると、全段位の世界戦闘力一覧が表示されます。';return}
+ const heading=document.createElement('div');
+ heading.textContent='現在のVIPボーダー推定値：'+fmt(vipBorder);
+ box.appendChild(heading);
+ if(latest){
+  const value=Number(latest.rating),rank=RANKS.find(([level,name,m])=>value>=vipBorder*m);
+  const title=document.createElement('strong');title.style.display='block';title.style.marginTop='8px';
+  title.textContent='あなたの段位目安：'+(rank?rank[1]:'未VIP発射台');
+  box.appendChild(title);
+  // RANKS は上位から下位へ並んでいる。現在値を超える最も近い境界を次の段位とする。
+  const nextRank=[...RANKS].reverse().find(([level,name,m])=>Math.floor(vipBorder*m)>value);
+  const next=document.createElement('div');next.style.marginTop='8px';next.style.fontWeight='700';
+  if(nextRank){
+   const target=Math.floor(vipBorder*nextRank[2]);
+   next.textContent='次の段位（'+nextRank[1]+'）まで：'+fmt(target-value);
+  }else{
+   next.textContent='現在、最高段位の目安に到達しています！';
+  }
+  box.appendChild(next);
+  const detail=document.createElement('div');detail.style.marginTop='5px';
+  const diff=value-vipBorder;
+  detail.textContent=diff>=0?'VIPボーダーを '+fmt(diff)+' 上回っています。':'VIPボーダーまで '+fmt(Math.abs(diff))+' です。';
+  box.appendChild(detail);
+  const note=document.createElement('div');note.className='chartnote';
+  note.textContent='判定対象：'+(chosen==='all'?'全キャラクターの最新記録':chosen)+' ／ 世界戦闘力：'+fmt(value);
+  box.appendChild(note);
+ }else{
+  const note=document.createElement('div');note.style.marginTop='8px';
+  note.textContent='ファイターの記録を登録すると、その段位目安もここに表示されます。';
+  box.appendChild(note);
+ }
+ const table=document.createElement('table');table.className='ranktable';
+ const thead=document.createElement('thead'),hr=document.createElement('tr');
+ ['段位','名称','世界戦闘力'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hr.appendChild(th)});
+ thead.appendChild(hr);table.appendChild(thead);
+ const tbody=document.createElement('tbody');
+ RANKS.forEach(([level,name,m])=>{
+  const tr=document.createElement('tr');
+  const vals=[String(level),name,fmt(Math.floor(vipBorder*m))+'〜'];
+  vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===2&&m===1)td.style.fontWeight='700';tr.appendChild(td)});
+  tbody.appendChild(tr);
+ });
+ table.appendChild(tbody);box.appendChild(table);
+}
+function drawChart(data){
+ const c=$('chart'),ctx=c.getContext('2d'),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ c.width=Math.max(1,rect.width*dpr);c.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ const w=rect.width,h=rect.height,L=80,R=18,T=20,B=46,pw=Math.max(1,w-L-R),ph=Math.max(1,h-T-B);
+ ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';ctx.textAlign='right';ctx.textBaseline='middle';
+ if(!data.length){ctx.fillStyle='#667085';ctx.textAlign='center';ctx.fillText('このファイターの記録はまだありません',w/2,h/2);return}
+ // 全ファイター共通の記録順の横軸・世界戦闘力軸を使い、線はファイターごとに独立させる。
+ const vals=data.map(d=>Number(d.rating));
+ let min=Math.min(...vals),max=Math.max(...vals);if(min===max){min-=100;max+=100}
+ const pad=(max-min)*.12;min-=pad;max+=pad;
+ // 記録ごとに等間隔で並べ、日時が空いていても不自然な余白を作らない
+ const indexByRecord=new Map(data.map((d,i)=>[d,i]));
+ const y=v=>T+(max-v)/(max-min)*ph;
+ const x=d=>L+(data.length===1?pw/2:indexByRecord.get(d)/(data.length-1)*pw);
+ ctx.strokeStyle='#e3e9f2';ctx.fillStyle='#667085';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();ctx.fillText(Math.round(v).toLocaleString('ja-JP'),L-9,yy)}
+ const groups=new Map();
+ data.forEach(d=>{const name=d.character||'未設定';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(d)});
+ const palette=['#249e9d','#1769e0','#e08b26','#a55dc4','#e05b78','#668a2b','#7d6cbd','#c56a3c','#5e8796'];
+ const chosen=$('characterFilter').value;
+ [...groups].forEach(([name,items],index)=>{
+  const color=chosen==='all'?palette[index%palette.length]:'#249e9d';
+  items.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  ctx.strokeStyle=color;ctx.lineWidth=2.7;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();items.forEach((d,i)=>{if(i===0)ctx.moveTo(x(d),y(Number(d.rating)));else ctx.lineTo(x(d),y(Number(d.rating)))});ctx.stroke();
+  items.forEach(d=>{ctx.beginPath();ctx.arc(x(d),y(Number(d.rating)),4.5,0,Math.PI*2);ctx.fillStyle=d.kind==='start'?'#1769e0':color;ctx.fill()});
+ });
+ ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#667085';
+ const labelIndices=[...new Set([0,Math.floor((data.length-1)/2),data.length-1])];
+ labelIndices.forEach(i=>{const dt=new Date(data[i].date);ctx.fillText((dt.getMonth()+1)+'/'+dt.getDate(),x(data[i]),h-B+12)});
+ c.onmousemove=e=>{const b=c.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let hit=null,dist=13;data.forEach(d=>{const dd=Math.hypot(mx-x(d),my-y(Number(d.rating)));if(dd<dist){dist=dd;hit=d}});c.title=hit?`${new Date(hit.date).toLocaleString('ja-JP')} / ${fmt(hit.rating)} / ${hit.character} / ${hit.kind==='start'?'初期世界戦闘力':dResult(hit)}`:''};
+}
+
+function dResult(r){return r.result==='win'?'勝利':r.result==='lose'?'敗北':'未設定'}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('startRating').value),character=$('startCharacter').value.trim();if(!Number.isFinite(rating)||rating<0||!character)return;records.push({id:globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():Date.now().toString(36),date:$('startDate').value,rating,character,kind:'start',result:'other'});save();$('startRating').value='';$('startCharacter').value='';setDate('startDate')});
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('rating').value),character=$('character').value.trim(),opponentCharacter=$('opponentCharacter').value.trim();if(!Number.isFinite(rating)||rating<0||!character||!opponentCharacter){alert('世界戦闘力、自分のキャラクター、相手のキャラクターを入力してください。');return}records.push({id:globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():Date.now().toString(36)+Math.random(),date:$('date').value,rating,character,opponentCharacter,kind:'match',result:$('result').value});save();$('rating').value='';$('character').value='';$('opponentCharacter').value='';setDate('date')});
+// 全角数字を半角に変換し、数字以外は取り除く
+['rating','startRating'].forEach(id=>{
+ const el=$(id);
+ el.addEventListener('input',()=>{
+  const before=el.value;
+  const after=before.replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-65248)).replace(/[^0-9]/g,'');
+  if(before!==after){const pos=el.selectionStart;el.value=after;try{el.setSelectionRange(Math.min(pos,after.length),Math.min(pos,after.length))}catch(e){}}
+ });
+});
+$('resetBtn').addEventListener('click',()=>setTimeout(()=>setDate('date'),0));
+$('characterFilter').addEventListener('change',()=>render());
+$('winrateMode').addEventListener('change',render);
+$('winrateCharacter').addEventListener('change',render);
+$('opponentSearch').addEventListener('input',()=>renderMatchups(records.filter(r=>r.kind!=='start')));
+$('saveVip').addEventListener('click',()=>{const v=Number($('vipBorder').value);if(!Number.isFinite(v)||v<=0){alert('0より大きいVIPボーダーを入力してください。');return}vipBorder=v;save()});
+$('openKuma').addEventListener('click',()=>window.open('https://kumamate.net/vip/','_blank','noopener'));
+$('vipBorder').value=vipBorder||'';
+$('exportBtn').addEventListener('click',()=>{if(!records.length){alert('書き出す記録がありません');return}const rows=[['日時','世界戦闘力','自分のキャラクター','相手のキャラクター','記録種別','結果'],...records.map(r=>[r.date,r.rating,r.character,r.opponentCharacter||'',r.kind==='start'?'初期世界戦闘力':'対戦',dResult(r)])];const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='スマブラSP世界戦闘力記録.csv';a.click();URL.revokeObjectURL(a.href)});
+window.addEventListener('resize',()=>drawChart(sortedRecords().filter(r=>$('characterFilter').value==='all'||r.character===$('characterFilter').value)));
+['historyMine','historyOpponent'].forEach(id=>$(id).addEventListener('input',()=>{historyPage=0;render()}));
+$('clearHistorySearch').addEventListener('click',()=>{$('historyMine').value='';$('historyOpponent').value='';historyPage=0;render()});
+$('prevHistory').addEventListener('click',()=>{if(historyPage>0){historyPage--;render();$('historyPagination').scrollIntoView({block:'nearest'})}});
+$('nextHistory').addEventListener('click',()=>{historyPage++;render();$('historyPagination').scrollIntoView({block:'nearest'})});
+document.querySelectorAll('.navbtn').forEach(btn=>btn.addEventListener('click',()=>{
+ const matchup=btn.dataset.page==='matchups';
+ $('dashboardView').hidden=matchup;
+ $('matchupsView').hidden=!matchup;
+ document.querySelectorAll('.navbtn').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-current',b===btn?'page':'false')});
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(!matchup)requestAnimationFrame(()=>drawChart(sortedRecords().filter(r=>$('characterFilter').value==='all'||r.character===$('characterFilter').value)));
+}));
+$('backupBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,records,vipBorder},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smash-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+function restoreText(raw){
+ const status=$('restoreStatus');
+ try{
+  let b;try{b=JSON.parse(raw.replace(/^\uFEFF/,''))}catch(e){throw Error('JSON形式ではありません。バックアップ保存で作成したファイルを選んでください。')}
+  if(Array.isArray(b))b={records:b};
+  if(!b||!Array.isArray(b.records))throw Error('対戦記録が見つかりません。');
+  const incoming=b.records.map((r,i)=>{
+   if(!r||typeof r.character!=='string'||r.rating==null||!Number.isFinite(Number(r.rating))||!Number.isFinite(Date.parse(r.date)))throw Error((i+1)+'件目の記録の形式が不正です。');
+   return {...r,id:String(r.id||('restore-'+Date.now()+'-'+i)),rating:Number(r.rating)};
+  });
+  if(!confirm('現在の記録'+records.length+'件をバックアップの'+incoming.length+'件で置き換えますか？')){status.textContent='読み込みをキャンセルしました。';return}
+  const nextVip=b.vipBorder==null?vipBorder:Number(b.vipBorder)||0;
+  records=incoming;vipBorder=nextVip;$('vipBorder').value=vipBorder||'';historyPage=0;
+  status.textContent='バックアップをクラウドに保存しています…';
+  window.cloudSave(records,vipBorder).then(ok=>{status.textContent=ok?'読み込み完了：'+incoming.length+'件をクラウドに保存しました。':'読み込みは保存されませんでした。同期状況を確認してください。'});
+ }catch(e){status.textContent='読み込みエラー：'+e.message;alert(status.textContent)}
+}
+$('restoreFile').addEventListener('change',()=>{const f=$('restoreFile').files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{restoreText(String(reader.result));$('restoreFile').value=''};reader.onerror=()=>{$('restoreStatus').textContent='ファイルを開けませんでした。端末に保存してから選択してください。';$('restoreFile').value=''};reader.readAsText(f,'UTF-8')});
+$('pasteBackup').addEventListener('click',()=>{const raw=prompt('バックアップJSONの内容を貼り付けてください。');if(raw)restoreText(raw)});
+setDate('date');setDate('startDate');
+window.applyCloud=(data)=>{records=JSON.parse(JSON.stringify(data.records||[]));vipBorder=Number(data.vipBorder)||0;$('vipBorder').value=vipBorder||'';render()};
+
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getFirestore,doc,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+const config={apiKey:"AIzaSyAHLN_wmm_lYSvqSIMS6fMFLllsZ4jH1yE",authDomain:"smash-tracker-16600.firebaseapp.com",projectId:"smash-tracker-16600",storageBucket:"smash-tracker-16600.firebasestorage.app",messagingSenderId:"43422340189",appId:"1:43422340189:web:b87fa5f1d2b09da8c4e9b4"};
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
+const el=id=>document.getElementById(id),status=t=>el('cloudStatus').textContent=t;
+let stop=null,ref=null,ready=false,busy=false,revision=0,latest={records:[],vipBorder:0},generation=0;
+function gate(show){el('trackerApp').style.display=show?'':'none';el('trackerApp').inert=!show||busy||!ready;el('googleLogout').disabled=busy;el('cloudRetry').disabled=busy;}
+function reset(){generation++;if(stop)stop();stop=null;ref=null;ready=false;busy=false;revision=0;latest={records:[],vipBorder:0};gate(false);}
+function connect(user){reset();const gen=generation;el('googleLogin').hidden=!!user;el('googleLogout').hidden=!user;el('cloudRetry').hidden=!user;el('ownerSetup').hidden=true;
+ if(!user){status('Googleアカウントでログインしてください。');return;}
+ el('ownerUid').value=user.uid;status('クラウドのアクセス権を確認中…');ref=doc(db,'privateTracker','state');
+ stop=onSnapshot(ref,{includeMetadataChanges:true},snap=>{if(gen!==generation)return;if(snap.metadata.hasPendingWrites)return;
+ if(snap.metadata.fromCache){ready=false;gate(el('trackerApp').style.display!=='none');status('オフライン：再接続まで編集できません。');return;}
+ const d=snap.exists()?snap.data():{records:[],vipBorder:0,revision:0};
+ if(!Array.isArray(d.records)||!Number.isInteger(d.revision)){ready=false;gate(false);status('クラウドデータ形式が不正です。');return;}
+ latest={records:d.records,vipBorder:d.vipBorder||0};revision=d.revision;ready=true;el('ownerSetup').hidden=true;
+ if(!busy){gate(true);window.applyCloud(latest);status('同期済み：'+latest.records.length+'件');}
+ },err=>{if(gen!==generation)return;ready=false;gate(false);el('ownerSetup').hidden=err.code!=='permission-denied';status(err.code==='permission-denied'?'アクセス未許可：初回はUIDを登録し、再接続してください。':'接続エラー：'+err.message);});
+}
+el('googleLogin').disabled=false;el('googleLogin').onclick=async()=>{try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await signInWithPopup(auth,provider)}catch(e){status('ログインエラー：'+e.code+' '+e.message)}};
+el('googleLogout').onclick=()=>signOut(auth).catch(e=>status(e.message));el('cloudRetry').onclick=()=>connect(auth.currentUser);
+el('copyUid').onclick=async()=>{try{await navigator.clipboard.writeText(el('ownerUid').value);status('UIDをコピーしました。ルール設定後に再接続してください。')}catch(e){el('ownerUid').select();status('UID欄を手動でコピーしてください。')}};
+onAuthStateChanged(auth,connect,e=>status('認証エラー：'+e.message));
+window.cloudSave=async(records,vipBorder)=>{
+ if(!ready||busy||!ref){window.applyCloud(latest);return false;}
+ const data=JSON.parse(JSON.stringify({records,vipBorder})),expected=revision,gen=generation,target=ref;
+ if(new TextEncoder().encode(JSON.stringify(data)).length>700000){window.applyCloud(latest);alert('クラウド保存上限（安全のため700KB）に達しました。バックアップを保管してください。');return false;}
+ busy=true;gate(true);status('クラウドに保存中…');let ok=false;
+ try{await runTransaction(db,async tx=>{const snap=await tx.get(target);const actual=snap.exists()?snap.data().revision:0;if(actual!==expected)throw Error('別の端末で更新されました。最新データを確認して再入力してください。');tx.set(target,{...data,revision:expected+1,updatedAt:serverTimestamp()});});
+ if(gen!==generation)return false; if(revision<=expected+1){revision=expected+1;latest=data;}ok=true;
+ }catch(e){if(gen===generation)alert('保存できませんでした：'+e.message+' 元のバックアップは保持してください。');}
+ finally{if(gen===generation){busy=false;gate(true);window.applyCloud(latest);status(ok?'同期済み：'+latest.records.length+'件':'保存失敗：再接続して最新状態を確認してください。');}}
+ return ok;
+};
+</script>
+</body></html>
